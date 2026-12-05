@@ -47,6 +47,16 @@ describe("the agent language directive", () => {
 		}
 	});
 
+	it("appends a Spanish instruction without touching the doctrine", () => {
+		const english = composeInstructions("teacher");
+		const spanish = composeInstructions("teacher", {}, "es");
+		assert.ok(spanish.includes("Spanish (español)"), "the directive does not name the language");
+		assert.ok(spanish.endsWith(languageDirective("es").trim()), "the directive is not the appendix");
+		const withoutDirective = spanish.slice(0, spanish.length - languageDirective("es").trim().length).replace(/\n\n---\n\n$/, "");
+		assert.equal(withoutDirective, english);
+		assert.ok(composeSideChatInstructions({}, "es").includes("Spanish (español)"));
+	});
+
 	it("applies to side questions too", () => {
 		assert.ok(!composeSideChatInstructions({}).includes("简体中文"));
 		assert.ok(composeSideChatInstructions({}, "zh-CN").includes("简体中文"));

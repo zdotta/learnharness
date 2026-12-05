@@ -32,6 +32,15 @@ import { SETTINGS } from "../src/core/i18n/zh-CN/settings.ts";
 import { DIALOGS } from "../src/core/i18n/zh-CN/dialogs.ts";
 import { ARTIFACTS } from "../src/core/i18n/zh-CN/artifacts.ts";
 import { PLUGINS } from "../src/core/i18n/zh-CN/plugins.ts";
+import { COMMON as ES_COMMON } from "../src/core/i18n/es/common.ts";
+import { SIDEBAR as ES_SIDEBAR } from "../src/core/i18n/es/sidebar.ts";
+import { CHAT as ES_CHAT } from "../src/core/i18n/es/chat.ts";
+import { QUESTION as ES_QUESTION } from "../src/core/i18n/es/question.ts";
+import { GRAPH as ES_GRAPH } from "../src/core/i18n/es/graph.ts";
+import { SETTINGS as ES_SETTINGS } from "../src/core/i18n/es/settings.ts";
+import { DIALOGS as ES_DIALOGS } from "../src/core/i18n/es/dialogs.ts";
+import { ARTIFACTS as ES_ARTIFACTS } from "../src/core/i18n/es/artifacts.ts";
+import { PLUGINS as ES_PLUGINS } from "../src/core/i18n/es/plugins.ts";
 import { FACTORY_SETTINGS, sanitizeUserSettings } from "../src/core/settings.ts";
 import { resolveSettings } from "../src/core/settings-resolution.ts";
 import { parseGeneralSettingsBody } from "../src/server/settings-body.ts";
@@ -50,7 +59,7 @@ const SURFACES: [string, Readonly<Record<string, string>>][] = [
 
 describe("app-language registry", () => {
 	it("ships English as the source language and Simplified Chinese as the first translation", () => {
-		assert.deepEqual(APP_LANGUAGES.map((entry) => entry.id), ["en", "zh-CN"]);
+		assert.deepEqual(APP_LANGUAGES.map((entry) => entry.id), ["en", "zh-CN", "es"]);
 		assert.equal(DEFAULT_APP_LANGUAGE, "en");
 		assert.equal(htmlLangFor("zh-CN"), "zh-CN");
 		assert.equal(htmlLangFor("en"), "en");
@@ -61,6 +70,9 @@ describe("app-language registry", () => {
 		assert.equal(resolveAppLanguage("zh"), "zh-CN");
 		assert.equal(resolveAppLanguage("zh-Hans"), "zh-CN");
 		assert.equal(resolveAppLanguage("zh-hans-cn"), "zh-CN");
+		assert.equal(resolveAppLanguage("es"), "es");
+		assert.equal(resolveAppLanguage("es-ES"), "es");
+		assert.equal(resolveAppLanguage("es_419"), "es");
 		assert.equal(resolveAppLanguage("en-GB"), "en");
 		assert.equal(resolveAppLanguage("fr"), "en");
 		assert.equal(resolveAppLanguage(42), "en");
@@ -154,5 +166,49 @@ describe("the language setting", () => {
 		assert.equal(rejected.ok, false);
 		if (!rejected.ok) assert.match(rejected.error, /language must be/);
 		assert.equal(parseGeneralSettingsBody({ autoUpdate: false }).ok, true);
+	});
+});
+
+const ES_SURFACES: [string, Readonly<Record<string, string>>][] = [
+	["common", ES_COMMON],
+	["sidebar", ES_SIDEBAR],
+	["chat", ES_CHAT],
+	["question", ES_QUESTION],
+	["graph", ES_GRAPH],
+	["settings", ES_SETTINGS],
+	["dialogs", ES_DIALOGS],
+	["artifacts", ES_ARTIFACTS],
+	["plugins", ES_PLUGINS],
+];
+
+describe("Spanish dictionary", () => {
+	it("mirrors every surface module of zh-CN key for key, with no empty values or duplicates", () => {
+		const owners = new Map<string, string>();
+		for (const [index, [surface, entries]] of ES_SURFACES.entries()) {
+			assert.deepEqual(Object.keys(entries).sort(), Object.keys(SURFACES[index]![1]).sort(), surface + " keys differ from zh-CN");
+			for (const [key, value] of Object.entries(entries)) {
+				assert.ok(value.trim().length > 0, surface + " translates " + JSON.stringify(key) + " to nothing");
+				assert.equal(owners.get(key), undefined, JSON.stringify(key) + " is owned twice");
+				owners.set(key, surface);
+			}
+		}
+		assert.equal(Object.keys(DICTIONARIES.es ?? {}).length, owners.size);
+	});
+
+	it("keeps every {placeholder} of the English source", () => {
+		const placeholders = (text: string) => [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
+		for (const [surface, entries] of ES_SURFACES) {
+			for (const [key, value] of Object.entries(entries)) {
+				assert.deepEqual(placeholders(value), placeholders(key), surface + " changed placeholders for " + JSON.stringify(key));
+			}
+		}
+	});
+
+	it("translates through the seam and falls back to English", () => {
+		assert.equal(translate("es", "Not a real string in this app"), "Not a real string in this app");
+		assert.notEqual(translate("es", "Cancel"), "Cancel");
+		assert.equal(languageLabel("es"), "Español");
+		assert.equal(htmlLangFor("es"), "es");
+		assert.equal(sanitizeUserSettings({ version: 1, general: { language: "es-MX" } })?.general?.language, "es");
 	});
 });

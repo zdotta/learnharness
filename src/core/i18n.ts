@@ -18,6 +18,7 @@
  * BROWSER-SAFE: pure data + functions, no node imports (core barrel law).
  */
 
+import { ES } from "./i18n/es/index.ts";
 import { ZH_CN } from "./i18n/zh-CN/index.ts";
 
 /** Every language the shell ships. `label` is written IN that language — a
@@ -26,6 +27,7 @@ import { ZH_CN } from "./i18n/zh-CN/index.ts";
 export const APP_LANGUAGES = [
 	{ id: "en", label: "English", htmlLang: "en" },
 	{ id: "zh-CN", label: "简体中文", htmlLang: "zh-CN" },
+	{ id: "es", label: "Español", htmlLang: "es" },
 ] as const;
 
 export type AppLanguage = (typeof APP_LANGUAGES)[number]["id"];
@@ -40,6 +42,7 @@ export type Dictionary = Readonly<Record<string, string>>;
  *  source literals ARE English). */
 export const DICTIONARIES: Readonly<Partial<Record<AppLanguage, Dictionary>>> = {
 	"zh-CN": ZH_CN,
+	es: ES,
 };
 
 export function isAppLanguage(value: unknown): value is AppLanguage {
@@ -48,13 +51,14 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
 
 /** Tolerant read-side resolution (settings sanitizer, disk records, a browser
  *  locale probe): `zh`, `zh-CN`, `zh-cn`, `zh-Hans` and `zh-Hans-CN` all mean
- *  Simplified Chinese; anything unknown resolves to English, never throws. */
+ *  Simplified Chinese; `es` and any `es-*` region mean Spanish; anything unknown resolves to English, never throws. */
 export function resolveAppLanguage(value: unknown): AppLanguage {
 	if (typeof value !== "string") return DEFAULT_APP_LANGUAGE;
 	const normalized = value.trim().toLowerCase().replace(/_/g, "-");
 	if (!normalized) return DEFAULT_APP_LANGUAGE;
 	if (normalized === "en" || normalized.startsWith("en-")) return "en";
 	if (normalized === "zh" || normalized.startsWith("zh-")) return "zh-CN";
+	if (normalized === "es" || normalized.startsWith("es-")) return "es";
 	return DEFAULT_APP_LANGUAGE;
 }
 
